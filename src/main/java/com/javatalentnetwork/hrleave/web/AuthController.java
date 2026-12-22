@@ -3,7 +3,7 @@ package com.javatalentnetwork.hrleave.web;
 import com.javatalentnetwork.hrleave.service.AuthService;
 import com.javatalentnetwork.hrleave.web.dto.LoginRequest;
 import com.javatalentnetwork.hrleave.web.dto.TokenResponse;
-import javax.validation.Valid;
+import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -21,6 +21,6 @@ public class AuthController {
 
     @PostMapping("/login")
     public TokenResponse login(@Valid @RequestBody LoginRequest request) {
-        return authService.login(request.getUsername(), request.getPassword());
+        return authService.login(request.username(), request.password());
     }
 }

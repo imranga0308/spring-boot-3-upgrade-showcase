@@ -8,7 +8,7 @@ import com.javatalentnetwork.hrleave.service.LeaveWorkflowService;
 import com.javatalentnetwork.hrleave.web.dto.ApprovalDecisionRequest;
 import com.javatalentnetwork.hrleave.web.dto.CreateLeaveRequest;
 import com.javatalentnetwork.hrleave.web.dto.LeaveRequestResponse;
-import javax.validation.Valid;
+import jakarta.validation.Valid;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
@@ -34,7 +34,7 @@ public class LeaveRequestController {
     public LeaveRequestResponse create(@Valid @RequestBody CreateLeaveRequest body) {
         UserPrincipal user = SecurityUtils.currentUser();
         LeaveRequest created = leaveWorkflowService.createDraft(
-                user.getId(), body.getLeaveType(), body.getStartDate(), body.getEndDate(), body.getReason());
+                user.getId(), body.leaveType(), body.startDate(), body.endDate(), body.reason());
         return LeaveRequestMapper.toResponse(created);
     }
 
@@ -49,7 +49,7 @@ public class LeaveRequestController {
                                                 @Valid @RequestBody ApprovalDecisionRequest body) {
         UserPrincipal user = SecurityUtils.currentUser();
         LeaveRequest updated = leaveWorkflowService.managerDecision(
-                id, user.getId(), body.getApproved(), body.getComment());
+                id, user.getId(), body.approved(), body.comment());
         return LeaveRequestMapper.toResponse(updated);
     }
 
@@ -58,7 +58,7 @@ public class LeaveRequestController {
                                            @Valid @RequestBody ApprovalDecisionRequest body) {
         UserPrincipal user = SecurityUtils.currentUser();
         LeaveRequest updated = leaveWorkflowService.hrDecision(
-                id, user.getId(), body.getApproved(), body.getComment());
+                id, user.getId(), body.approved(), body.comment());
         return LeaveRequestMapper.toResponse(updated);
     }
 

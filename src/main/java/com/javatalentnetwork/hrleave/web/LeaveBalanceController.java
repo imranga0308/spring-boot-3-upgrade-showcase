@@ -1,6 +1,7 @@
 package com.javatalentnetwork.hrleave.web;
 
 import com.javatalentnetwork.hrleave.domain.LeaveBalance;
+import com.javatalentnetwork.hrleave.domain.LeaveType;
 import com.javatalentnetwork.hrleave.security.SecurityUtils;
 import com.javatalentnetwork.hrleave.service.LeaveBalanceService;
 import com.javatalentnetwork.hrleave.web.dto.BalanceBatchRequest;
@@ -13,7 +14,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
-import javax.validation.Valid;
+import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -43,11 +44,11 @@ public class LeaveBalanceController {
 
     @PostMapping("/batch")
     public List<LeaveBalanceResponse> batch(@Valid @RequestBody BalanceBatchRequest request) {
-        List<LeaveBalanceService.BalanceRow> rows = request.getRows().stream()
-                .map(row -> new LeaveBalanceService.BalanceRow(row.getUserId(), row.getLeaveType(), row.getDays()))
+        List<LeaveBalanceService.BalanceRow> rows = request.rows().stream()
+                .map(row -> new LeaveBalanceService.BalanceRow(row.userId(), row.leaveType(), row.days()))
                 .collect(Collectors.toList());
         Long actorId = SecurityUtils.currentUser().getId();
-        return leaveBalanceService.uploadBalances(rows, request.getCalendarYear(), actorId).stream()
+        return leaveBalanceService.uploadBalances(rows, request.calendarYear(), actorId).stream()
                 .map(this::toResponse)
                 .collect(Collectors.toList());
     }
@@ -80,9 +81,10 @@ public class LeaveBalanceController {
                 if (parts.length < 3) {
                     throw new IllegalArgumentException("CSV row must be userId,leaveType,days");
                 }
+                LeaveType parsedType = LeaveType.valueOf(parts[1].trim());
                 rows.add(new LeaveBalanceService.BalanceRow(
                         Long.parseLong(parts[0].trim()),
-                        com.javatalentnetwork.hrleave.domain.LeaveType.valueOf(parts[1].trim()),
+                        parsedType,
                         new BigDecimal(parts[2].trim())));
             }
         }

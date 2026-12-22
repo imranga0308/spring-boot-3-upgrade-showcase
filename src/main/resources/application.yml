@@ -1,6 +1,9 @@
 spring:
   application:
     name: hr-leave-service
+  threads:
+    virtual:
+      enabled: true
   datasource:
     url: jdbc:h2:mem:hrleave;MODE=PostgreSQL;DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=TRUE
     username: sa
@@ -15,14 +18,14 @@ spring:
           time_zone: UTC
   flyway:
     enabled: true
-  mvc:
-    pathmatch:
-      matching-strategy: ant_path_matcher
 
 server:
   port: 8080
 
 management:
+  observations:
+    annotations:
+      enabled: true
   endpoints:
     web:
       exposure:

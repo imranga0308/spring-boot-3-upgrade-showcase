@@ -20,7 +20,6 @@ public final class LeaveRequestMapper {
                 request.getRequestedDays(),
                 request.getReason(),
                 request.getStatus(),
-                request.getCreatedAt()
-        );
+                request.getCreatedAt());
     }
 }
