@@ -51,11 +51,11 @@ class LeaveWorkflowServiceTest {
 
     @Test
     void submit_movesRequestToPendingManager() {
-        when(leaveRequestRepository.findById(10L)).thenReturn(Optional.of(draft));
-        when(leaveRequestRepository.findOverlapping(eq(1L), any(), any())).thenReturn(Collections.emptyList());
+        when(leaveRequestRepository.findWithEmployeeById(10L)).thenReturn(Optional.of(draft));
+        when(leaveRequestRepository.findOverlapping(eq(1L), any(), any(), any())).thenReturn(Collections.emptyList());
         when(userAccountRepository.findById(1L)).thenReturn(Optional.of(
                 new UserAccount("alice", "hash", "Alice", Role.EMPLOYEE, 2L)));
-        when(leaveRequestRepository.save(draft)).thenAnswer(invocation -> invocation.getArgument(0));
+        when(leaveRequestRepository.save(any(LeaveRequest.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         LeaveRequest submitted = service.submit(10L, 1L);
 
@@ -66,8 +66,8 @@ class LeaveWorkflowServiceTest {
 
     @Test
     void submit_rejectsOverlappingRequests() {
-        when(leaveRequestRepository.findById(10L)).thenReturn(Optional.of(draft));
-        when(leaveRequestRepository.findOverlapping(eq(1L), any(), any()))
+        when(leaveRequestRepository.findWithEmployeeById(10L)).thenReturn(Optional.of(draft));
+        when(leaveRequestRepository.findOverlapping(eq(1L), any(), any(), any()))
                 .thenReturn(Collections.singletonList(
                         new LeaveRequest(1L, LeaveType.ANNUAL, LocalDate.of(2025, 3, 4), LocalDate.of(2025, 3, 5),
                                 BigDecimal.ONE, "other")));

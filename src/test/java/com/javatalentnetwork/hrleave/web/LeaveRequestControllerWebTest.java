@@ -6,7 +6,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.javatalentnetwork.hrleave.config.SecurityConfig;
-import com.javatalentnetwork.hrleave.config.WebMvcConfig;
 import com.javatalentnetwork.hrleave.domain.LeaveRequest;
 import com.javatalentnetwork.hrleave.domain.LeaveType;
 import com.javatalentnetwork.hrleave.security.JwtAuthenticationFilter;
@@ -21,7 +20,6 @@ import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.context.annotation.ComponentScan;
 import org.springframework.context.annotation.FilterType;
-import org.springframework.context.annotation.Import;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
@@ -31,7 +29,6 @@ import org.springframework.test.web.servlet.MockMvc;
         excludeAutoConfiguration = SecurityAutoConfiguration.class,
         excludeFilters = @ComponentScan.Filter(type = FilterType.ASSIGNABLE_TYPE, classes = SecurityConfig.class)
 )
-@Import(WebMvcConfig.class)
 @AutoConfigureMockMvc(addFilters = false)
 class LeaveRequestControllerWebTest {
 
@@ -46,13 +43,23 @@ class LeaveRequestControllerWebTest {
 
     @Test
     @WithMockUser(username = "alice", roles = "EMPLOYEE")
-    void listEndpointAllowsTrailingSlash() throws Exception {
+    void listWithoutTrailingSlashIsOk() throws Exception {
         when(leaveWorkflowService.list(any(), any(), any()))
                 .thenReturn(new PageImpl<>(java.util.List.of(new LeaveRequest(
                         1L, LeaveType.ANNUAL, LocalDate.of(2025, 1, 2), LocalDate.of(2025, 1, 3),
                         BigDecimal.ONE, "test"))));
 
-        mockMvc.perform(get("/api/leave-requests/"))
+        mockMvc.perform(get("/api/leave-requests"))
                 .andExpect(status().isOk());
+    }
+
+    @Test
+    @WithMockUser(username = "alice", roles = "EMPLOYEE")
+    void listWithTrailingSlashIsNotFoundInBoot3() throws Exception {
+        when(leaveWorkflowService.list(any(), any(), any()))
+                .thenReturn(new PageImpl<>(java.util.List.of()));
+
+        mockMvc.perform(get("/api/leave-requests/"))
+                .andExpect(status().isNotFound());
     }
 }
