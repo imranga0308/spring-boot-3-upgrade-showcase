@@ -27,6 +27,10 @@ import org.springframework.transaction.annotation.Transactional;
 public class LeaveWorkflowService {
 
     private static final BigDecimal HR_REVIEW_THRESHOLD_DAYS = new BigDecimal("5.0");
+    private static final List<LeaveRequestStatus> OVERLAP_IGNORED = List.of(
+            LeaveRequestStatus.DRAFT,
+            LeaveRequestStatus.REJECTED,
+            LeaveRequestStatus.CANCELLED);
 
     private final LeaveRequestRepository leaveRequestRepository;
     private final UserAccountRepository userAccountRepository;
@@ -52,7 +56,7 @@ public class LeaveWorkflowService {
         LeaveRequest saved = leaveRequestRepository.save(request);
         auditService.record("LeaveRequest", saved.getId(), "CREATED", employeeId,
                 leaveType + " " + startDate + ".." + endDate);
-        return materialize(saved);
+        return saved;
     }
 
     @Transactional
@@ -65,7 +69,7 @@ public class LeaveWorkflowService {
             throw new ConflictException("Only draft requests can be submitted");
         }
         if (!leaveRequestRepository.findOverlapping(request.getEmployeeId(), request.getStartDate(),
-                request.getEndDate()).isEmpty()) {
+                request.getEndDate(), OVERLAP_IGNORED).isEmpty()) {
             throw new ConflictException("Dates overlap an existing active request");
         }
         int year = request.getStartDate().getYear();
@@ -82,7 +86,7 @@ public class LeaveWorkflowService {
         request.addApprovalStep(new ApprovalStep(1, employee.getManagerId()));
         LeaveRequest saved = leaveRequestRepository.save(request);
         auditService.record("LeaveRequest", saved.getId(), "SUBMITTED", actorId, "pending manager approval");
-        return materialize(saved);
+        return leaveRequestRepository.findWithEmployeeById(saved.getId()).orElse(saved);
     }
 
     @Transactional
@@ -108,7 +112,8 @@ public class LeaveWorkflowService {
             request.setStatus(LeaveRequestStatus.REJECTED);
             auditService.record("LeaveRequest", request.getId(), "MANAGER_REJECTED", managerId, comment);
         }
-        return materialize(leaveRequestRepository.save(request));
+        LeaveRequest saved = leaveRequestRepository.save(request);
+        return leaveRequestRepository.findWithEmployeeById(saved.getId()).orElse(saved);
     }
 
     @Transactional
@@ -126,12 +131,13 @@ public class LeaveWorkflowService {
             request.setStatus(LeaveRequestStatus.REJECTED);
             auditService.record("LeaveRequest", request.getId(), "HR_REJECTED", hrId, comment);
         }
-        return materialize(leaveRequestRepository.save(request));
+        LeaveRequest saved = leaveRequestRepository.save(request);
+        return leaveRequestRepository.findWithEmployeeById(saved.getId()).orElse(saved);
     }
 
     @Transactional(readOnly = true)
     public LeaveRequest get(Long id) {
-        return materialize(loadRequest(id));
+        return loadRequest(id);
     }
 
     @Transactional(readOnly = true)
@@ -142,21 +148,7 @@ public class LeaveWorkflowService {
         if (status != null) {
             return leaveRequestRepository.findByStatus(status, pageable);
         }
-        // Intentionally returns entities without fetch join — list mapper touches employee lazy field (N+1).
-        Page<LeaveRequest> page = leaveRequestRepository.findAllForListing(pageable);
-        page.forEach(this::touchEmployee);
-        return page;
-    }
-
-    private LeaveRequest materialize(LeaveRequest request) {
-        touchEmployee(request);
-        return request;
-    }
-
-    private void touchEmployee(LeaveRequest request) {
-        if (request.getEmployee() != null) {
-            request.getEmployee().getDisplayName();
-        }
+        return leaveRequestRepository.findAllForListing(pageable);
     }
 
     private void finalizeApproval(LeaveRequest request, Long actorId) {
@@ -169,8 +161,10 @@ public class LeaveWorkflowService {
     }
 
     private boolean requiresHrReview(LeaveRequest request) {
-        return request.getLeaveType() == LeaveType.SICK
-                || request.getRequestedDays().compareTo(HR_REVIEW_THRESHOLD_DAYS) > 0;
+        return switch (request.getLeaveType()) {
+            case SICK -> true;
+            case ANNUAL, UNPAID -> request.getRequestedDays().compareTo(HR_REVIEW_THRESHOLD_DAYS) > 0;
+        };
     }
 
     private ApprovalStep pendingStepForApprover(LeaveRequest request, Long approverId) {
@@ -192,7 +186,7 @@ public class LeaveWorkflowService {
     }
 
     private LeaveRequest loadRequest(Long id) {
-        return leaveRequestRepository.findById(id)
+        return leaveRequestRepository.findWithEmployeeById(id)
                 .orElseThrow(() -> new NotFoundException("Leave request not found: " + id));
     }
 
