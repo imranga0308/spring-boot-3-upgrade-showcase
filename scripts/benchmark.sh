@@ -5,6 +5,7 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 
 JAVA_HOME="${JAVA_HOME:-}"
+JAVA_BIN="${JAVA_BIN:-${JAVA_HOME:+$JAVA_HOME/bin/}java}"
 JAR="${JAR:-build/libs/hr-leave-service-1.0.0-SNAPSHOT.jar}"
 OUT_DIR="${OUT_DIR:-benchmark-results}"
 LABEL="${LABEL:-run}"
@@ -19,7 +20,7 @@ if [[ ! -f "$JAR" ]]; then
   exit 1
 fi
 
-echo "label=$LABEL java=$(java -version 2>&1 | head -1)" | tee "$OUT_DIR/${LABEL}-env.txt"
+echo "label=$LABEL java=$("$JAVA_BIN" -version 2>&1 | head -1)" | tee "$OUT_DIR/${LABEL}-env.txt"
 uname -a | tee -a "$OUT_DIR/${LABEL}-env.txt"
 grep -m1 'model name' /proc/cpuinfo | tee -a "$OUT_DIR/${LABEL}-env.txt"
 grep MemTotal /proc/meminfo | tee -a "$OUT_DIR/${LABEL}-env.txt"
@@ -29,30 +30,35 @@ JVM_FLAGS=(-Xms256m -Xmx512m -XX:+UseG1GC)
 startup_times=()
 for i in 1 2 3; do
   log="$OUT_DIR/${LABEL}-startup-$i.log"
-  /usr/bin/time -f '%e' -o "$OUT_DIR/${LABEL}-startup-$i.time" \
-    java "${JVM_FLAGS[@]}" -jar "$JAR" \
+  start_epoch=$(date +%s.%N)
+  "$JAVA_BIN" "${JVM_FLAGS[@]}" -jar "$JAR" \
     --server.port="$PORT" \
     --spring.main.lazy-initialization=false \
     >"$log" 2>&1 &
   pid=$!
+  ready=0
   for _ in $(seq 1 120); do
     if curl -sf "http://127.0.0.1:${PORT}/actuator/health" >/dev/null; then
+      ready=1
       break
     fi
     sleep 0.25
   done
-  if ! curl -sf "http://127.0.0.1:${PORT}/actuator/health" >/dev/null; then
+  if [[ "$ready" -ne 1 ]]; then
     kill "$pid" 2>/dev/null || true
     echo "startup failed; see $log" >&2
     exit 1
   fi
-  startup_times+=("$(cat "$OUT_DIR/${LABEL}-startup-$i.time")")
+  end_epoch=$(date +%s.%N)
+  elapsed=$(awk -v s="$start_epoch" -v e="$end_epoch" 'BEGIN{printf "%.3f", e - s}')
+  echo "$elapsed" >"$OUT_DIR/${LABEL}-startup-$i.time"
+  startup_times+=("$elapsed")
   kill "$pid"
   wait "$pid" 2>/dev/null || true
   sleep 1
 done
 
-java "${JVM_FLAGS[@]}" -jar "$JAR" --server.port="$PORT" >"$OUT_DIR/${LABEL}-steady.log" 2>&1 &
+"$JAVA_BIN" "${JVM_FLAGS[@]}" -jar "$JAR" --server.port="$PORT" >"$OUT_DIR/${LABEL}-steady.log" 2>&1 &
 steady_pid=$!
 trap 'kill "$steady_pid" 2>/dev/null || true' EXIT
 
