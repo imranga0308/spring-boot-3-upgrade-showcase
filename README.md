@@ -6,7 +6,7 @@ Author: [Rangaswamy H](https://ranga.javatalentnetwork.com/ranga)
 
 ## Problem
 
-Teams defer Boot 3 because the breakage is scattered: Jakarta renames, security DSL changes, Hibernate query strictness, MVC path defaults, OpenAPI coordinate changes, and newer JDK/runtime behavior. This repo keeps a **known-good 2.7 baseline** (tag `v1-boot-2.7-java-11`, branch `before-2.7` for the empty starter) and an upgraded `main`-bound branch you can review commit-by-commit.
+Teams defer Boot 3 because the breakage is scattered: Jakarta renames, security DSL changes, Hibernate query strictness, MVC path defaults, OpenAPI coordinate changes, and newer JDK/runtime behavior. This repo keeps a **known-good 2.7 baseline** (tag `v1-boot-2.7-java-11`, branch `before-2.7` for the empty starter) and `main` with the upgraded Spring Boot 3.4 / Java 21 service you can review commit-by-commit.
 
 ## Architecture
 
@@ -105,7 +105,7 @@ JVM: `-Xms256m -Xmx512m -XX:+UseG1GC`. Script: [scripts/benchmark.sh](scripts/be
 
 Raw summaries: [docs/benchmark-boot27-java11.txt](docs/benchmark-boot27-java11.txt), [docs/benchmark-boot34-java21.txt](docs/benchmark-boot34-java21.txt).
 
-Boot 3 enables virtual threads; startup and RSS on this small service are not automatically better—measure on your workload.
+Boot 3 enables virtual threads; startup and RSS on this small service are not automatically better; measure on your workload.
 
 ## Upgrade checklist (practical order)
 
@@ -132,4 +132,4 @@ Includes Mockito unit tests, `@WebMvcTest` slice (trailing slash behavior), `@Da
 |-----|---------|
 | `before-2.7` | Initial repo placeholder |
 | `v1-boot-2.7-java-11` | Frozen Boot 2.7 / Java 11 baseline |
-| `cursor/spring-boot-34-migration-912f` | Stepwise upgrade commits (PR branch) |
+| `main` | Upgraded Spring Boot 3.4 / Java 21 service (stepwise migration commits) |
