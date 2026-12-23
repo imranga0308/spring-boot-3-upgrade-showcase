@@ -1,0 +1,8 @@
+Captured on Cursor cloud VM (2026-12-22), JDK 21.0.13.0.3, JVM flags: -Xms256m -Xmx512m -XX:+UseG1GC
+spring.threads.virtual.enabled=true
+startup_sec_median=6.587
+startup_runs_sec=6.586,6.587,6.868
+rss_kb=496132
+latency_ms_p50=4.68
+latency_ms_p95=5.88
+latency_samples=200
